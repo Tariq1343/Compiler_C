@@ -1,0 +1,71 @@
+package com.example.demo;
+
+import org.springframework.web.bind.annotation.*;
+import java.io.*;
+import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api")
+@CrossOrigin(origins = "http://localhost:5173") // frontend running on Vite
+public class CompilerController {
+
+    @PostMapping("/compile")
+    public Map<String, String> compileAndRun(@RequestBody Map<String, String> payload) {
+        Map<String, String> result = new HashMap<>();
+        String code = payload.get("code");
+        String stdin = payload.getOrDefault("stdin", "");
+
+        try {
+            // 1️⃣ Create temp C file
+            Path tempDir = Files.createTempDirectory("c_run_");
+            Path sourceFile = tempDir.resolve("program.c");
+            Files.write(sourceFile, code.getBytes(StandardCharsets.UTF_8));
+
+            // 2️⃣ Compile using GCC with math library
+            ProcessBuilder compileBuilder = new ProcessBuilder(
+                    "gcc",
+                    sourceFile.toString(),
+                    "-o", tempDir.resolve("program.exe").toString(),
+                    "-std=c11",
+                    "-lm"
+            );
+
+            compileBuilder.directory(tempDir.toFile());
+            Process compileProcess = compileBuilder.start();
+            compileProcess.waitFor();
+
+            String compileError = new String(compileProcess.getErrorStream().readAllBytes());
+
+            if (!compileError.isEmpty()) {
+                result.put("errors", compileError);
+                return result;
+            }
+
+            // 3️⃣ Run the compiled program
+            ProcessBuilder runBuilder = new ProcessBuilder(tempDir.resolve("program.exe").toString());
+            runBuilder.directory(tempDir.toFile());
+            Process runProcess = runBuilder.start();
+
+            if (!stdin.isBlank()) {
+                try (BufferedWriter writer = new BufferedWriter(
+                        new OutputStreamWriter(runProcess.getOutputStream()))) {
+                    writer.write(stdin);
+                    writer.flush();
+                }
+            }
+
+            String output = new String(runProcess.getInputStream().readAllBytes());
+            String runtimeError = new String(runProcess.getErrorStream().readAllBytes());
+
+            result.put("output", output);
+            result.put("errors", runtimeError);
+
+        } catch (Exception e) {
+            result.put("errors", "Server error: " + e.getMessage());
+        }
+
+        return result;
+    }
+}

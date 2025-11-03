@@ -1,0 +1,99 @@
+package com.example.demo;
+
+import org.springframework.web.bind.annotation.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+
+@RestController
+@RequestMapping("/api")
+@CrossOrigin(origins = "http://localhost:5173") // frontend running on Vite
+public class CompilerController {
+
+    @PostMapping("/compile")
+    public Map<String, String> compileAndRun(@RequestBody Map<String, String> payload) {
+        Map<String, String> result = new HashMap<>();
+        String code = payload.get("code");
+        String stdin = payload.getOrDefault("stdin", "");
+
+        try {
+            // ✅ Use one persistent folder instead of new temp each time
+            Path tempDir = Paths.get(System.getProperty("java.io.tmpdir"), "fast_c_runner");
+            Files.createDirectories(tempDir);
+
+            Path sourceFile = tempDir.resolve("program.c");
+            Path exeFile = tempDir.resolve("program.exe");
+
+            // ✅ Overwrite source directly (no new folder creation overhead)
+            Files.write(sourceFile, code.getBytes(StandardCharsets.UTF_8));
+
+            // ✅ Faster compile using optimization flags
+            ProcessBuilder compileBuilder = new ProcessBuilder(
+                    "gcc",
+                    "-O2", "-pipe", "-static", "-s", // optimization flags
+                    sourceFile.toString(),
+                    "-o", exeFile.toString(),
+                    "-std=c11",
+                    "-lm"
+            );
+
+            compileBuilder.redirectErrorStream(true);
+            Process compileProcess = compileBuilder.start();
+
+            String compileOutput = new String(compileProcess.getInputStream().readAllBytes());
+            int compileExitCode = compileProcess.waitFor();
+
+            if (compileExitCode != 0) {
+                result.put("errors", compileOutput);
+                return result;
+            }
+
+            // ✅ Run program with limited runtime (timeout for safety)
+            ProcessBuilder runBuilder = new ProcessBuilder(exeFile.toString());
+            runBuilder.directory(tempDir.toFile());
+            runBuilder.redirectErrorStream(true);
+
+            long start = System.currentTimeMillis();
+            Process runProcess = runBuilder.start();
+
+            if (!stdin.isBlank()) {
+                try (BufferedWriter writer = new BufferedWriter(
+                        new OutputStreamWriter(runProcess.getOutputStream()))) {
+                    writer.write(stdin);
+                    writer.newLine();
+                    writer.flush();
+                }
+            }
+
+            // ✅ Capture output efficiently
+            StringBuilder outputBuilder = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(runProcess.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    outputBuilder.append(line).append("\n");
+                }
+            }
+
+            // ✅ Safety timeout (2 seconds)
+            boolean finished = runProcess.waitFor(2, java.util.concurrent.TimeUnit.SECONDS);
+            if (!finished) {
+                runProcess.destroyForcibly();
+                result.put("errors", "⏱️ Program took too long (possible infinite loop).");
+                return result;
+            }
+
+            long duration = System.currentTimeMillis() - start;
+
+            result.put("output", outputBuilder.toString());
+            result.put("errors", "");
+            result.put("executionTime", duration + " ms");
+
+        } catch (Exception e) {
+            result.put("errors", "Server error: " + e.getMessage());
+        }
+
+        return result;
+    }
+}

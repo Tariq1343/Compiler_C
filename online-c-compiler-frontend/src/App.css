@@ -1,0 +1,157 @@
+body {
+  font-family: "Poppins", sans-serif;
+  background: #f9fbff;
+  margin: 0;
+  color: #222;
+}
+
+/* Overall Layout */
+.compiler-container {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: auto;
+  gap: 10px;
+  height: 100vh;
+  padding: 10px;
+}
+
+/* Left Side Editor */
+.editor-section {
+  display: flex;
+  flex-direction: column;
+  background: #e8f0ff;
+  border-radius: 10px;
+  padding: 10px;
+  border: 2px solid #0077ff;
+}
+
+.editor-section h3 {
+  color: #004b9b;
+}
+
+.code-area {
+  flex: 1;
+  width: 100%;
+  border: 1px solid #0077ff;
+  border-radius: 8px;
+  padding: 8px;
+  font-family: monospace;
+  font-size: 14px;
+  resize: none;
+  background: white;
+  line-height: 1.4em;
+}
+
+.input-output {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.input-area {
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #0077ff;
+  padding: 5px;
+}
+
+.run-btn {
+  background: #0077ff;
+  color: white;
+  border: none;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.output-box {
+  background: #f5faff;
+  border: 1px solid #0077ff;
+  border-radius: 8px;
+  padding: 10px;
+  height: 80px;
+  overflow-y: auto;
+}
+
+/* Right Panel Layout */
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Rough Section */
+.rough-section {
+  background: #fff8dc;
+  border: 2px solid #f7c600;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.rough-area {
+  width: 100%;
+  height: 100px;
+  border: 1px solid #f7c600;
+  border-radius: 8px;
+  resize: none;
+  padding: 8px;
+}
+
+/* Save/Open Section */
+.file-section {
+  background: #eaf4ff;
+  border: 2px solid #0077ff;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.file-btn {
+  background: #f7c600;
+  color: #222;
+  border: none;
+  padding: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+/* Calculator */
+.calc-section {
+  background: #fff8dc;
+  border: 2px solid #f7c600;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.calc-display {
+  width: 100%;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid #f7c600;
+  margin-bottom: 8px;
+  text-align: right;
+  font-size: 18px;
+  padding-right: 8px;
+}
+
+.calc-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.calc-buttons button {
+  background: #0077ff;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.calc-buttons button:hover {
+  background: #005ecc;
+}

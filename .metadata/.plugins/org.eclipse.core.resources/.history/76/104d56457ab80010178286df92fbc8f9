@@ -1,0 +1,40 @@
+package com.example.demo;
+
+import org.springframework.web.bind.annotation.*;
+import java.io.*;
+
+@RestController
+@RequestMapping("/api")
+@CrossOrigin(origins = "http://localhost:5173") // Allow frontend to connect
+public class CompilerController {
+
+    @PostMapping("/compile")
+    public String compileCCode(@RequestBody String code) {
+        try {
+            // Save the code to a file
+            File file = new File("program.c");
+            FileWriter writer = new FileWriter(file);
+            writer.write(code);
+            writer.close();
+
+            // Compile the C program
+            Process compile = Runtime.getRuntime().exec("gcc program.c -o program.exe");
+            compile.waitFor();
+
+            // Run the compiled executable
+            Process run = Runtime.getRuntime().exec("program.exe");
+            BufferedReader reader = new BufferedReader(new InputStreamReader(run.getInputStream()));
+
+            StringBuilder output = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                output.append(line).append("\n");
+            }
+
+            return output.toString();
+
+        } catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+}
